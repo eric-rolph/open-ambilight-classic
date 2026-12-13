@@ -2,6 +2,8 @@
 
 [Scenes](https://eric-rolph.github.io/open-ambilight-classic/#scenes) · [Music Director](https://eric-rolph.github.io/open-ambilight-classic/#music) · [3D Designer](https://eric-rolph.github.io/open-ambilight-classic/#designer) · [Show Studio](https://eric-rolph.github.io/open-ambilight/)
 
+[Rehearse the Red Rocks studies](docs/red-rocks.md) · [Linear waves](https://eric-rolph.github.io/open-ambilight-classic/?show=waves&at=41#designer) · [Sandstone](https://eric-rolph.github.io/open-ambilight-classic/?show=sandstone&at=44#designer) · [Profile texture](https://eric-rolph.github.io/open-ambilight-classic/?show=breakup&at=24#designer)
+
 Start in the simulator. Use **Outputs** to set the strip length, controller and calibration. **Effects** adjusts color and timing. **Settings** contains profiles, backups, scheduling and the Simple or Pro interface.
 
 - Browse the 43 scenes by category. Click the star to add a favorite, or use Playlist for rotating looks.
