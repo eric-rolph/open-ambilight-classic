@@ -54,7 +54,7 @@ export function cie1931Luminance(v: number): number {
 }
 
 /**
- * Emulate incandescent tungsten "Dim-to-Warm" red-shift (Disney Imagineering / theatrical dimmers).
+ * Emulate incandescent tungsten "Dim-to-Warm" red-shift (theatrical dimmers).
  * As brightness drops below 1.0, progressively warms the spectrum toward candlelit amber (1800K).
  */
 export function applyDimToWarm(r: number, g: number, b: number, brightness: number): RGB {
@@ -198,7 +198,10 @@ export function computePowerLimitScale(
   if (!maxCurrentMa || maxCurrentMa <= 0) return 1.0;
   const est = estimateFrameCurrentMa(pixels, brightness, whiteBalance);
   if (est <= maxCurrentMa || est <= 0) return 1.0;
-  return Math.max(0.05, maxCurrentMa / est);
+  // The estimated idle load stays constant even at zero brightness. A minimum
+  // brightness floor would defeat a low budget on a long strip.
+  const idle = pixels.length;
+  return maxCurrentMa <= idle ? 0 : (maxCurrentMa - idle) / (est - idle);
 }
 
 /**
@@ -618,7 +621,7 @@ export function renderZonesFrame(numLeds: number, zones: StripZone[]): RGB[] {
 export function getTotalChainLeds(segments: readonly ChainSegment[]): number {
   let total = 0;
   for (const seg of segments) {
-    total += Math.max(1, Math.min(600, Math.round(seg.ledCount || 1)));
+    total += Math.max(1, Math.min(1000, Math.round(seg.ledCount || 1)));
   }
   return Math.max(1, total);
 }
@@ -637,7 +640,7 @@ export function parseChainShorthand(input: string): number[] {
     const mult = /^(\d+)\s*[xX*]\s*(\d+)$/.exec(tok);
     if (mult) {
       const reps = Math.max(1, Math.min(16, parseInt(mult[1], 10)));
-      const leds = Math.max(1, Math.min(600, parseInt(mult[2], 10)));
+      const leds = Math.max(1, Math.min(1000, parseInt(mult[2], 10)));
       for (let r = 0; r < reps && counts.length < 16; r++) {
         counts.push(leds);
       }
@@ -645,7 +648,7 @@ export function parseChainShorthand(input: string): number[] {
     }
     const n = parseInt(tok, 10);
     if (Number.isFinite(n) && n >= 1 && counts.length < 16) {
-      counts.push(Math.max(1, Math.min(600, n)));
+      counts.push(Math.max(1, Math.min(1000, n)));
     }
   }
   return counts;
@@ -696,7 +699,7 @@ export function applyChainTopology(sourcePixels: readonly RGB[], segments: reado
   let chainCursor = 0;
 
   for (const seg of segments) {
-    const segLen = Math.max(1, Math.min(600, Math.round(seg.ledCount)));
+    const segLen = Math.max(1, Math.min(1000, Math.round(seg.ledCount)));
     const br = seg.enabled ? clamp01(seg.brightness) : 0;
     const isFlipped = seg.reverse !== (seg.flowMode === 'mirror-rev');
 
@@ -742,7 +745,7 @@ export function renderChainZonesFrame(segments: readonly ChainSegment[]): RGB[] 
   const out: RGB[] = new Array(totalLeds);
   let idx = 0;
   for (const seg of segments) {
-    const segLen = Math.max(1, Math.min(600, Math.round(seg.ledCount)));
+    const segLen = Math.max(1, Math.min(1000, Math.round(seg.ledCount)));
     const [r, g, b] = seg.enabled ? hexToRgb(seg.zoneColor) : [0, 0, 0];
     const br = seg.enabled ? clamp01(seg.brightness) : 0;
     const color: RGB = [r * br, g * br, b * br];
@@ -767,7 +770,7 @@ export function buildPerPixelColorOrders(
   const out: ColorOrder[] = new Array(getTotalChainLeds(segments));
   let idx = 0;
   for (const seg of segments) {
-    const segLen = Math.max(1, Math.min(600, Math.round(seg.ledCount)));
+    const segLen = Math.max(1, Math.min(1000, Math.round(seg.ledCount)));
     const order: ColorOrder = seg.colorOrder === 'inherit' ? defaultOrder : seg.colorOrder;
     for (let j = 0; j < segLen; j++) {
       out[idx++] = order;

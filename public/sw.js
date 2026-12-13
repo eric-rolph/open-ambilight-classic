@@ -1,76 +1,58 @@
-/* Open Ambilight Offline-First Service Worker */
-const CACHE_NAME = 'ambilight-classic-cache-v15';
-const CORE_SHELL = ['./', './index.html', './manifest.json', './assets/favicon.svg', './favicon.svg'];
+/* Open Ambilight Classic. Vite embeds the complete release list in production. */
+if (self.classicBuild) {
+  const { id, files } = self.classicBuild;
+  const root = new URL(self.registration.scope);
+  const index = new URL('index.html', root).href;
+  const prefix = 'ambilight-classic-cache-' + root.pathname + '-';
+  const name = prefix + id;
+  const assets = new Set(files.map((file) => new URL(file, root).href));
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_SHELL).catch(() => undefined))
-  );
-  self.skipWaiting();
-});
+  self.addEventListener('install', (event) => {
+    event.waitUntil((async () => {
+      const cache = await caches.open(name);
+      // Failure leaves the previous complete release in charge. Optional features
+      // such as the song scanner must also work on the first offline launch.
+      await cache.addAll([...assets].map((url) => new Request(url, { cache: 'reload' })));
+      await self.skipWaiting();
+    })());
+  });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k.startsWith('ambilight-classic-cache-') && k !== CACHE_NAME)
-            .map((k) => caches.delete(k))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
-});
+  self.addEventListener('activate', (event) => {
+    event.waitUntil((async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key.startsWith(prefix) && key !== name)
+        .map((key) => caches.delete(key)));
+      // Migrate only Classic's previous cache at this deployment path.
+      const legacy = 'ambilight-classic-cache-v15';
+      if (keys.includes(legacy) && await caches.match(index, { cacheName: legacy, ignoreVary: true })) {
+        await caches.delete(legacy);
+      }
+      await self.clients.claim();
+    })());
+  });
 
-self.addEventListener('message', (event) => {
-  const data = event.data;
-  if (data && data.type === 'CACHE_ASSETS' && Array.isArray(data.urls)) {
-    event.waitUntil(
-      caches.open(CACHE_NAME).then((cache) =>
-        Promise.all(
-          data.urls.map((u) =>
-            fetch(u)
-              .then((res) => (res && res.ok ? cache.put(u, res) : undefined))
-              .catch(() => undefined)
-          )
-        )
-      )
-    );
-  }
-});
+  // Handle only the built Classic shell and its explicit asset list. LAN devices,
+  // APIs, Studio, imported songs and unrelated same-origin apps bypass this worker.
+  self.addEventListener('fetch', (event) => {
+    const request = event.request;
+    if (request.method !== 'GET') return;
+    const url = new URL(request.url);
+    if (url.origin !== root.origin || !url.pathname.startsWith(root.pathname)) return;
+    url.search = '';
+    url.hash = '';
+    const key = url.href === root.href ? index : url.href;
+    if (!assets.has(key)) return;
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const url = new URL(req.url);
-  // Never intercept cross-origin requests (e.g., LAN WLED, localhost bridge) or local API routes
-  if (url.origin !== self.location.origin || url.pathname.includes('/api/')) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(req)
-      .then((networkRes) => {
-        if (networkRes && networkRes.ok && networkRes.type === 'basic') {
-          const copy = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => undefined);
-        }
-        return networkRes;
-      })
-      .catch(async () => {
-        const cached = await caches.match(req);
-        if (cached) return cached;
-        if (req.mode === 'navigate') {
-          const fallback = (await caches.match('./index.html')) || (await caches.match('./'));
-          if (fallback) return fallback;
-        }
-        return new Response('Offline — open once while online to cache Open Ambilight.', {
-          status: 503,
-          headers: { 'Content-Type': 'text/plain' },
-        });
-      })
-  );
-});
+    event.respondWith((async () => {
+      if (key === index) {
+        try {
+          const page = await fetch(request);
+          if (page.ok) return page;
+        } catch { /* use the last successfully installed shell */ }
+      }
+      // Precache and module requests can carry different Origin headers on Vite.
+      const cached = await caches.match(key, { cacheName: name, ignoreVary: true });
+      return cached || fetch(request);
+    })());
+  });
+}

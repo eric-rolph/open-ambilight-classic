@@ -1,8 +1,23 @@
 # Open Ambilight Classic
 
-[Open Classic](https://eric-rolph.github.io/open-ambilight-classic/) · [Open Show Studio](https://eric-rolph.github.io/open-ambilight/)
+[Scenes](https://eric-rolph.github.io/open-ambilight-classic/#scenes) · [Music Director](https://eric-rolph.github.io/open-ambilight-classic/#music) · [3D Designer](https://eric-rolph.github.io/open-ambilight-classic/#designer) · [Show Studio](https://eric-rolph.github.io/open-ambilight/)
 
-This is the original v5 interface, preserved from 716cab3. The original guide follows.
+Start in the simulator. Use **Outputs** to set the strip length, controller and calibration. **Effects** adjusts color and timing. **Settings** contains profiles, backups, scheduling and the Simple or Pro interface.
+
+- Browse the 43 scenes by category. Click the star to add a favorite, or use Playlist for rotating looks.
+- [Score music](docs/classic-music.md) from a local file or follow tab audio, system sound or a microphone. Check the timeline, change palettes and timing, then preview the same show on your 3D set.
+- [Build a 3D scene](docs/classic-scene-format.md) using the house, theatre and stage templates. Import a building footprint, draw a light run, fit fixtures to a structure, or adapt the old 2D plan. Keep the [scene JSON](src/classic/model.schema.json) and music show JSON together. Save audio separately.
+
+Classic uses a primary strip for hardware output. Extra fixture targets and DMX addresses are planning data. The stage and home templates are illustrative. Verify actual venue dimensions, fixture profiles, electrical loads and show timing independently.
+
+## Development
+
+Run `npm ci` followed by `npm run dev`. Run `npm test` and `npm run build` to verify the production bundle. Classic is also available from the Studio repository as `classic.html` for use with its local launcher.
+
+The original v5 source remains available at [3d95fe4](https://github.com/eric-rolph/open-ambilight-classic/tree/3d95fe4).
+
+<details>
+<summary>Original controller guide for older versions</summary>
 
 # ⚡ Open Ambilight v2.0 Studio
 
@@ -151,3 +166,5 @@ python bridge.py --serial-port COM5 --baud 115200
 ## 📜 License
 
 Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for full details.
+
+</details>

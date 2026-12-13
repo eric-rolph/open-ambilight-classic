@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Open Ambilight Classic",
   "short_name": "Ambilight Classic",
-  "description": "Offline-ready universal addressable LED controller for MSI & ASUS motherboards, USB microcontrollers, WLED, and mixed daisy-chain strips.",
+  "description": "Control LED strips, create lighting cues from music and design 3D stages and holiday displays.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#090a0f",
-  "theme_color": "#00e5ff",
+  "background_color": "#0b0e14",
+  "theme_color": "#0c1016",
   "icons": [
     {
       "src": "./assets/favicon.svg",

@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -5,6 +8,28 @@ export default defineConfig({
   base: './',
   plugins: [
     tailwindcss(),
+    {
+      name: 'classic-precache',
+      apply: 'build',
+      enforce: 'post',
+      writeBundle({ dir }) {
+        if (!dir) throw Error('Classic needs an output directory for its offline application.');
+        // Enumerate the completed output so dynamic imports, audio workers, fonts,
+        // and files copied from public/ are available even before their first use.
+        const files = readdirSync(dir, { recursive: true })
+          .filter((name) => name !== 'sw.js' && statSync(join(dir, name)).isFile())
+          .map((name) => name.split(sep).join('/'))
+          .sort();
+        if (!files.includes('index.html')) throw Error('Classic build is missing index.html.');
+        const path = join(dir, 'sw.js');
+        const worker = readFileSync(path, 'utf8');
+        const hash = createHash('sha256').update(worker);
+        for (const name of files) hash.update(name).update(readFileSync(join(dir, name)));
+        const release = { id: hash.digest('hex').slice(0, 20), files };
+        // Embedding the list makes every release update the worker in one request.
+        writeFileSync(path, 'self.classicBuild = ' + JSON.stringify(release) + ';\n' + worker);
+      },
+    },
   ],
   server: {
     host: '0.0.0.0', // Allow local network / Android phone access
