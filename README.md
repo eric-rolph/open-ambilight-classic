@@ -1,3 +1,9 @@
+# Open Ambilight Classic
+
+[Open Classic](https://eric-rolph.github.io/open-ambilight-classic/) · [Open Show Studio](https://eric-rolph.github.io/open-ambilight/)
+
+This is the original v5 interface, preserved from 716cab3. The original guide follows.
+
 # ⚡ Open Ambilight v2.0 Studio
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)

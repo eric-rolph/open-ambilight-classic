@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Open Ambilight Studio",
-  "short_name": "Open Ambilight",
+  "name": "Open Ambilight Classic",
+  "short_name": "Ambilight Classic",
   "description": "Offline-ready universal addressable LED controller for MSI & ASUS motherboards, USB microcontrollers, WLED, and mixed daisy-chain strips.",
   "start_url": "./",
   "scope": "./",
