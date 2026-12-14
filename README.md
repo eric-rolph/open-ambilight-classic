@@ -1,6 +1,10 @@
 # Open Ambilight Classic
 
-[Scenes](https://eric-rolph.github.io/open-ambilight-classic/#scenes) · [Music Director](https://eric-rolph.github.io/open-ambilight-classic/#music) · [3D Designer](https://eric-rolph.github.io/open-ambilight-classic/#designer) · [Show Studio](https://eric-rolph.github.io/open-ambilight/)
+[Launch Classic](https://eric-rolph.github.io/open-ambilight-classic/) · [Scenes](https://eric-rolph.github.io/open-ambilight-classic/#scenes) · [Music Director](https://eric-rolph.github.io/open-ambilight-classic/#music) · [3D Designer](https://eric-rolph.github.io/open-ambilight-classic/#designer)
+
+> **Consumer & desktop addressable LED studio** — zero-install browser control for PC motherboard ARGB (`WebHID` for MSI & ASUS), USB Adalight/TPM2 strips (`Web Serial`), WLED Wi-Fi controllers, Screen Ambilight mirroring, a 43-scene light show, **Music Director**, and a **3D Home & Stage Designer** (plus `bridge.py` for OpenRGB, DDP, Art-Net, sACN, and LAN phone control).
+>
+> **Looking for commercial production lighting?** See **[Open Ambilight Studio 6](https://github.com/eric-rolph/open-ambilight)** ([live app](https://eric-rolph.github.io/open-ambilight/)) — the dedicated production console with a 400-fixture WebGL 2 stage, video walls, followspot, GDTF/MVR/OTIO workflows, and DMX/Art-Net/sACN/timecode output.
 
 [Rehearse the Red Rocks studies](docs/red-rocks.md) · [Linear waves](https://eric-rolph.github.io/open-ambilight-classic/?show=waves&at=41#designer) · [Sandstone](https://eric-rolph.github.io/open-ambilight-classic/?show=sandstone&at=44#designer) · [Profile texture](https://eric-rolph.github.io/open-ambilight-classic/?show=breakup&at=24#designer)
 
@@ -14,7 +18,7 @@ Classic uses a primary strip for hardware output. Extra fixture targets and DMX 
 
 ## Development
 
-Run `npm ci` followed by `npm run dev`. Run `npm test` and `npm run build` to verify the production bundle. Classic is also available from the Studio repository as `classic.html` for use with its local launcher.
+Run `npm ci` followed by `npm run dev`. Run `npm test`, `npx tsc --noEmit`, and `npm run build` to verify the production bundle.
 
 The original v5 source remains available at [3d95fe4](https://github.com/eric-rolph/open-ambilight-classic/tree/3d95fe4).
 
@@ -32,7 +36,7 @@ The original v5 source remains available at [3d95fe4](https://github.com/eric-ro
 
 > **Universal in-browser addressable LED Studio for MSI Motherboard ARGB (`JARGB_V2`), USB Adalight strips, Screen Mirroring, Music Visualizer, Multi-Zone Strip Painter, and 23-Scene Light Show — Windows 11 to Android OS.**
 
-🔗 **Live Web App:** [https://eric-rolph.github.io/open-ambilight/](https://eric-rolph.github.io/open-ambilight/)
+🔗 **Live Web App:** [https://eric-rolph.github.io/open-ambilight-classic/](https://eric-rolph.github.io/open-ambilight-classic/)
 
 ---
 
@@ -104,7 +108,7 @@ Every scene is rendered in real-time with sub-pixel physics, collision dynamics,
 ## 🚀 Quick Start
 
 ### Option A: Use the Web App (No Install)
-1. Open **[https://eric-rolph.github.io/open-ambilight/](https://eric-rolph.github.io/open-ambilight/)** in Chrome or Edge.
+1. Open **[https://eric-rolph.github.io/open-ambilight-classic/](https://eric-rolph.github.io/open-ambilight-classic/)** in Chrome or Edge.
 2. Plug your Ambilight USB kit into your PC or Android OTG adapter.
 3. Click **"Connect USB Strip"** in the top-right corner.
 4. Select your device's COM port (e.g., `USB-SERIAL CH340` or `Arduino`).
@@ -113,8 +117,8 @@ Every scene is rendered in real-time with sub-pixel physics, collision dynamics,
 ### Option B: Run Locally from Source
 ```bash
 # Clone the repository
-git clone https://github.com/eric-rolph/open-ambilight.git
-cd open-ambilight
+git clone https://github.com/eric-rolph/open-ambilight-classic.git
+cd open-ambilight-classic
 
 # Install dependencies
 npm install
