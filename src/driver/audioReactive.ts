@@ -488,7 +488,7 @@ export class AudioReactiveDriver {
         }
       }
       this.lastError =
-        'PC/Spotify screen-audio capture requires Chrome or Edge (blocked in embedded browser tabs). Open https://eric-rolph.github.io/open-ambilight/ in Chrome/Edge, or use Sim Beat!';
+        'PC/Spotify screen-audio capture requires Chrome or Edge (blocked in embedded browser tabs). Open https://eric-rolph.github.io/open-ambilight-classic/ in Chrome/Edge, or use Sim Beat!';
       return false;
     }
 
