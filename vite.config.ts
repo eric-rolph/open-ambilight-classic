@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { defineConfig } from 'vite';
+import { notices, noticesFile } from './scripts/thirdPartyNotices.mjs';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
@@ -12,6 +13,9 @@ export default defineConfig({
       name: 'classic-precache',
       apply: 'build',
       enforce: 'post',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: noticesFile, source: notices(process.cwd()) });
+      },
       writeBundle({ dir }) {
         if (!dir) throw Error('Classic needs an output directory for its offline application.');
         // Enumerate the completed output so dynamic imports, audio workers, fonts,
