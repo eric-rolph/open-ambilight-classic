@@ -8,6 +8,16 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: './',
   plugins: [
+    {
+      name: 'local-software-notices',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use('/' + noticesFile, (_request, response) => {
+          response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          response.end(notices(server.config.root));
+        });
+      },
+    },
     tailwindcss(),
     {
       name: 'classic-precache',
