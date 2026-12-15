@@ -54,7 +54,7 @@ describe('getModeHeroTitle', () => {
   it('formats hero titles for each app mode', () => {
     const base = { solidColor: '#00e5ff', selectedSceneId: 'mario' };
     expect(getModeHeroTitle('solid', base, SAMPLE_SCENES)).toBe('Static Solid Color: #00E5FF');
-    expect(getModeHeroTitle('screen', base, SAMPLE_SCENES)).toBe('🖥️ Screen Edge Ambilight Mirroring');
+    expect(getModeHeroTitle('screen', base, SAMPLE_SCENES)).toBe('🖥️ Screen edge lighting');
     expect(getModeHeroTitle('audio', base, SAMPLE_SCENES)).toBe('🎵 Sound & Music Reactive Visualizer');
     expect(getModeHeroTitle('scene', base, SAMPLE_SCENES)).toBe('Super Mario Bros.');
     expect(getModeHeroTitle('playlist', base, SAMPLE_SCENES)).toBeNull();

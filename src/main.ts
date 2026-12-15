@@ -28,7 +28,7 @@ import {
   HolidayLightingDesign,
   HolidayMotionStyle,
   LedChipsetId,
-  MatricksSymmetryId,
+  StripSymmetryId,
   MsiHeaderId,
   MusicGenreProfile,
   MusicRoutineId,
@@ -748,7 +748,7 @@ const meterPitchBar = document.getElementById('meterPitchBar')!;
 const musicAutoRotateBtn = document.getElementById('musicAutoRotateBtn') as HTMLButtonElement;
 const concertRoutinesGrid = document.getElementById('concertRoutinesGrid')!;
 
-// Red Rocks / GrandMA3 Busking Console DOM refs
+// Six-layer concert controls
 const rigAutoEvolveToggle = document.getElementById('rigAutoEvolveToggle') as HTMLInputElement;
 const rigSectionDirectorToggle = document.getElementById('rigSectionDirectorToggle') as HTMLInputElement;
 const rigNegativeSpaceToggle = document.getElementById('rigNegativeSpaceToggle') as HTMLInputElement;
@@ -3092,7 +3092,7 @@ function initUI(): void {
     saveSettings();
   });
 
-  // Populate & wire Red Rocks / GrandMA3 6-Layer Busking Console
+  // Populate & wire six-layer concert controls
   rigPaletteSelect.innerHTML = CONCERT_PALETTES.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
   rigWashSelect.innerHTML = CONCERT_WASHES.map((w) => `<option value="${w.id}">${w.name}</option>`).join('');
   rigPhaserSelect.innerHTML = CONCERT_PHASERS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
@@ -3155,7 +3155,7 @@ function initUI(): void {
   });
   rigSymmetrySelect.addEventListener('change', () => {
     ensureRedRocksActive();
-    settings.concertRig.symmetry = rigSymmetrySelect.value as MatricksSymmetryId;
+    settings.concertRig.symmetry = rigSymmetrySelect.value as StripSymmetryId;
     saveSettings();
   });
   rigTransitionSelect.addEventListener('change', () => {
@@ -3366,7 +3366,7 @@ function initUI(): void {
         beatPulseToggle.checked = true;
         saveSettings();
       }
-      showAudioStatus('🥁 128 BPM Beat Sim active — Beat FX & Red Rocks Director are live!', true);
+      showAudioStatus('🥁 128 BPM Beat Sim active — Beat FX & concert director are live!', true);
     }
     syncAudioButtons();
   });
@@ -3942,7 +3942,7 @@ function initUI(): void {
     }
   });
   aiGenerateBtn.addEventListener('click', () => {
-    void runAiGeneration(aiTrackInput.value || 'Red Rocks Live Set', aiArtistInput.value || '');
+    void runAiGeneration(aiTrackInput.value || 'Live Set', aiArtistInput.value || '');
   });
   aiDetectSpotifyBtn.addEventListener('click', async () => {
     const np = await bridgeDriver.fetchNowPlaying(settings.bridgeUrl);
@@ -4387,7 +4387,7 @@ function animate(now: number) {
     playlistProgressBar.style.width = `${(1 - elapsedProg) * 100}%`;
   } else if (settings.activeMode === 'screen') {
     framePixels = screenDriver.sampleFrame(settings.ledCount, settings.screenSmoothing, settings.fourSidedMonitor);
-    activeSceneTitle.textContent = '🖥️ Screen Edge Ambilight Mirroring';
+    activeSceneTitle.textContent = '🖥️ Screen edge lighting';
     playlistCurrentNum.textContent = settings.fourSidedMonitor ? '4-Sided Screen Mirror' : '3-Sided Screen Mirror';
     playlistProgressBar.style.width = '100%';
   } else if (settings.activeMode === 'audio') {

@@ -2,7 +2,7 @@
 
 [Launch Classic](https://eric-rolph.github.io/open-ambilight-classic/) · [Scenes](https://eric-rolph.github.io/open-ambilight-classic/#scenes) · [Music Director](https://eric-rolph.github.io/open-ambilight-classic/#music) · [3D Designer](https://eric-rolph.github.io/open-ambilight-classic/#designer)
 
-> **Consumer & desktop addressable LED studio** — zero-install browser control for PC motherboard ARGB (`WebHID` for MSI & ASUS), USB Adalight/TPM2 strips (`Web Serial`), WLED Wi-Fi controllers, Screen Ambilight mirroring, a 43-scene light show, **Music Director**, and a **3D Home & Stage Designer** (plus `bridge.py` for OpenRGB, DDP, Art-Net, sACN, and LAN phone control).
+> **Consumer & desktop addressable LED studio** — zero-install browser control for PC motherboard ARGB (`WebHID` for MSI & ASUS), USB Adalight/TPM2 strips (`Web Serial`), WLED Wi-Fi controllers, screen edge lighting, a 43-scene light show, **Music Director**, and a **3D Home & Stage Designer** (plus `bridge.py` for OpenRGB, DDP, Art-Net, sACN, and LAN phone control).
 >
 > **Looking for commercial production lighting?** See **[Open Ambilight Studio 6](https://github.com/eric-rolph/open-ambilight)** ([live app](https://eric-rolph.github.io/open-ambilight/)) — the dedicated production console with a 400-fixture WebGL 2 stage, video walls, followspot, GDTF/MVR/OTIO workflows, and DMX/Art-Net/sACN/timecode output.
 
@@ -15,6 +15,8 @@ Start in the simulator. Use **Outputs** to set the strip length, controller and 
 - [Build a 3D scene](docs/classic-scene-format.md) using the house, theatre and stage templates. Import a building footprint, draw a light run, fit fixtures to a structure, or adapt the old 2D plan. Keep the [scene JSON](src/classic/model.schema.json) and music show JSON together. Save audio separately.
 
 Classic uses a primary strip for hardware output. Extra fixture targets and DMX addresses are planning data. The stage and home templates are illustrative. Verify actual venue dimensions, fixture profiles, electrical loads and show timing independently.
+
+Classic is independently developed. Product names identify external equipment and services. No vendor affiliation or endorsement is claimed. Our MIT license covers project code. Check the [third-party notices](https://eric-rolph.github.io/open-ambilight-classic/third-party-notices.txt) and obtain permission for any show, library or media you redistribute.
 
 ## Development
 

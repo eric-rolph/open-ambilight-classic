@@ -142,7 +142,7 @@ export function resolveAppFrame(
     );
     return {
       pixels,
-      title: '🖥️ Screen Edge Ambilight Mirroring',
+      title: '🖥️ Screen edge lighting',
       statusText: settings.fourSidedMonitor ? '4-Sided Screen Mirror' : '3-Sided Screen Mirror',
       progressPercent: 100,
     };

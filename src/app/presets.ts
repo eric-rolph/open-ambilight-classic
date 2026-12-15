@@ -53,7 +53,7 @@ export function getModeHeroTitle(
     return `Static Solid Color: ${settings.solidColor.toUpperCase()}`;
   }
   if (mode === 'screen') {
-    return '🖥️ Screen Edge Ambilight Mirroring';
+    return '🖥️ Screen edge lighting';
   }
   if (mode === 'audio') {
     return '🎵 Sound & Music Reactive Visualizer';
