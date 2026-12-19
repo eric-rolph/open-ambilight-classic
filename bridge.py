@@ -40,7 +40,6 @@ MSI_VID = 0x0DB0
 MSI_PID_761 = 0x0076
 
 DEFAULT_HIDAPI_PATHS = [
-    r"C:\Users\ericr\Documents\antigravity\openrgb\OpenRGB Windows 64-bit\hidapi-hotplug.dll",
     "hidapi-hotplug.dll",
     "hidapi.dll",
     "libhidapi-hidraw.so.0",
@@ -106,8 +105,17 @@ class Msi761Bridge:
             raise SystemExit(f"Unsupported --msi-jargb value '{header}'. Use 1, 2, 3, or jaf.")
         self._hdr0, self._hdr1, self.header_name = self.HEADER_MAP[key]
 
-        dll_candidates = [hidapi_dll] if hidapi_dll else []
+        dll_candidates: list[str | None] = []
+        if hidapi_dll:
+            dll_candidates.append(hidapi_dll)
+        env_hidapi = os.environ.get("OPENRGB_HIDAPI_DLL")
+        if env_hidapi:
+            dll_candidates.append(env_hidapi)
         dll_candidates.extend(DEFAULT_HIDAPI_PATHS)
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        dll_candidates.extend(
+            os.path.join(base_dir, name) for name in ("hidapi-hotplug.dll", "hidapi.dll")
+        )
         hid = None
         for path in dll_candidates:
             if not path:
@@ -119,7 +127,7 @@ class Msi761Bridge:
                 continue
 
         if hid is None:
-            raise SystemExit("Could not locate hidapi DLL (pass --hidapi-dll <path-to-hidapi-hotplug.dll>).")
+            raise SystemExit("Could not locate hidapi DLL (pass --hidapi-dll <path> or set OPENRGB_HIDAPI_DLL).")
 
         hid.hid_init.restype = ctypes.c_int
         hid.hid_open.argtypes = [ctypes.c_ushort, ctypes.c_ushort, ctypes.c_wchar_p]
@@ -516,12 +524,6 @@ class SacnBridge:
             + self._cid
         )
         source_name = b"Open Ambilight Studio".ljust(64, b"\x00")
-        framing = (
-            struct.pack(">H", 0x7000 | framing_len)
-            + struct.pack(">I", 0x00000002)
-            + source_name
-            + struct.pack(">BHBHBB", 100, 0, self._seq & 0xFF, 0, (universe >> 8) & 0xFF, universe & 0xFF)
-        )
         # Note: Framing universe is big-endian uint16 right after options byte
         framing = (
             struct.pack(">H", 0x7000 | framing_len)
@@ -573,7 +575,7 @@ class GoveeLanBridge:
         self.ip = ip
         self.port = port
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM) if ip else None
-        self._last_tx = 0.0
+        self._last_tx = float("-inf")
 
     @property
     def connected(self) -> bool:
@@ -582,7 +584,7 @@ class GoveeLanBridge:
     def send_frame(self, raw_bytes: bytes, bpp: int = 3) -> int:
         if not self.connected:
             return 0
-        now = time.time()
+        now = time.monotonic()
         if now - self._last_tx < 0.08:
             return len(raw_bytes) // bpp
         self._last_tx = now
@@ -610,7 +612,7 @@ class LifxLanBridge:
         self.port = port
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM) if ip else None
         self._seq = 0
-        self._last_tx = 0.0
+        self._last_tx = float("-inf")
 
     @property
     def connected(self) -> bool:
@@ -619,7 +621,7 @@ class LifxLanBridge:
     def send_frame(self, raw_bytes: bytes, bpp: int = 3) -> int:
         if not self.connected:
             return 0
-        now = time.time()
+        now = time.monotonic()
         if now - self._last_tx < 0.05:
             return len(raw_bytes) // bpp
         self._last_tx = now
@@ -660,9 +662,11 @@ class HomeAssistantBridge:
 
     def __init__(self, url: str | None = None, token: str | None = None, entity_id: str | None = None) -> None:
         self.url = (url or "").strip().rstrip("/")
-        self.token = (token or "").strip()
+        raw_token = token if token is not None else os.environ.get("HA_TOKEN")
+        self.token = (raw_token or "").strip()
         self.entity_id = (entity_id or "").strip()
-        self._last_tx = 0.0
+        self._lock = threading.Lock()
+        self._last_tx = float("-inf")
         self._in_flight = False
 
     @property
@@ -691,18 +695,27 @@ class HomeAssistantBridge:
         except Exception:
             pass
         finally:
-            self._in_flight = False
+            with self._lock:
+                self._in_flight = False
 
     def send_frame(self, raw_bytes: bytes, bpp: int = 3) -> int:
-        if not self.connected or self._in_flight:
+        if not self.connected:
             return 0
-        now = time.time()
-        if now - self._last_tx < 0.25:
-            return len(raw_bytes) // bpp
-        self._last_tx = now
-        self._in_flight = True
-        r, g, b = _avg_rgb(raw_bytes, bpp)
-        threading.Thread(target=self._post_async, args=(r, g, b), daemon=True).start()
+        now = time.monotonic()
+        with self._lock:
+            if self._in_flight:
+                return 0
+            if now - self._last_tx < 0.25:
+                return len(raw_bytes) // bpp
+            self._last_tx = now
+            self._in_flight = True
+        try:
+            r, g, b = _avg_rgb(raw_bytes, bpp)
+            threading.Thread(target=self._post_async, args=(r, g, b), daemon=True).start()
+        except Exception:
+            with self._lock:
+                self._in_flight = False
+            raise
         return len(raw_bytes) // bpp
 
     def close(self) -> None:
@@ -917,7 +930,7 @@ class BridgeStateStore:
         with self._lock:
             self._alert_id += 1
             dur = max(400, min(30000, int(duration_ms)))
-            now = time.time()
+            now = time.monotonic()
             self._alert = {
                 "id": self._alert_id,
                 "color": str(color or "#22d3ee"),
@@ -929,7 +942,7 @@ class BridgeStateStore:
 
     def get_active_alert(self) -> dict[str, Any]:
         with self._lock:
-            if not self._alert or time.time() > self._alert["expires_at"]:
+            if not self._alert or time.monotonic() > self._alert["expires_at"]:
                 return {"active": False, "id": self._alert_id}
             return {
                 "active": True,
@@ -1173,12 +1186,30 @@ def make_handler(
                 return
             super().do_GET()
 
+        def _read_json_body(self, max_bytes: int = 16384, *, allow_empty: bool = True) -> dict[str, Any]:
+            if self.headers.get("Transfer-Encoding"):
+                raise ValueError("Transfer-Encoding is not supported")
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 <= length <= max_bytes:
+                raise ValueError("Invalid request body length")
+            self.connection.settimeout(2)
+            if length == 0:
+                if allow_empty:
+                    return {}
+                raise ValueError("Empty request body")
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise ValueError("Incomplete request body")
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("Expected a JSON object")
+            return data
+
         def do_POST(self) -> None:
             if self.path == "/api/state":
                 try:
-                    length = int(self.headers.get("Content-Length") or 0)
-                    data = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
-                    updated = state_store.update_state(data if isinstance(data, dict) else {})
+                    data = self._read_json_body(16384, allow_empty=True)
+                    updated = state_store.update_state(data)
                     self._send_json({"ok": True, "state": updated})
                 except Exception as exc:
                     self._send_json({"error": str(exc)}, status=400)
@@ -1186,8 +1217,7 @@ def make_handler(
 
             if self.path == "/api/alert":
                 try:
-                    length = int(self.headers.get("Content-Length") or 0)
-                    data = json.loads(self.rfile.read(length).decode("utf-8")) if length > 0 else {}
+                    data = self._read_json_body(16384, allow_empty=True)
                     alert = state_store.trigger_alert(
                         color=data.get("color", "#22d3ee"),
                         duration_ms=int(data.get("duration", 2500)),
@@ -1203,8 +1233,7 @@ def make_handler(
                     self._send_json({"error": "OpenRGB bridge is not enabled"}, status=503)
                     return
                 try:
-                    length = int(self.headers.get("Content-Length") or 0)
-                    data = json.loads(self.rfile.read(length).decode("utf-8"))
+                    data = self._read_json_body(16384, allow_empty=False)
                     openrgb_bridge.select_target(int(data.get("device_index", -1)), int(data.get("zone_index", -1)))
                     self._send_json({"ok": True, "target": openrgb_bridge.target_label})
                 except Exception as exc:
@@ -1223,10 +1252,13 @@ def make_handler(
                 return
             try:
                 length = int(self.headers.get("Content-Length") or 0)
-                if length <= 0 or length > 65536:
+                if length <= 0 or length > 65536 or self.headers.get("Transfer-Encoding"):
                     self._send_json({"error": "Invalid frame length"}, status=400)
                     return
+                self.connection.settimeout(2)
                 raw = self.rfile.read(length)
+                if len(raw) != length:
+                    raise ValueError("Incomplete strip frame body.")
                 bpp = 4 if self.headers.get("X-Bytes-Per-Pixel") == "4" else 3
                 ctype = (self.headers.get("Content-Type") or "").lower()
                 if "application/json" in ctype:
@@ -1240,10 +1272,22 @@ def make_handler(
                     raw_bytes = raw
 
                 leds = 0
+                first_exc: Exception | None = None
                 for out in outputs:
-                    if out.connected:
-                        leds = out.send_frame(raw_bytes, bpp=bpp)
+                    if not out.connected:
+                        continue
+                    try:
+                        sent = out.send_frame(raw_bytes, bpp=bpp)
+                        if sent:
+                            leds = sent
+                    except Exception as exc:
+                        if first_exc is None or (not isinstance(first_exc, OSError) and isinstance(exc, OSError)):
+                            first_exc = exc
+                if first_exc is not None:
+                    raise first_exc
                 self._send_json({"ok": True, "leds": leds})
+            except OSError as exc:
+                self._send_json({"error": str(exc)}, status=502)
             except Exception as exc:
                 self._send_json({"error": str(exc)}, status=400)
 
@@ -1267,7 +1311,8 @@ def start_server(args: argparse.Namespace) -> None:
     sacn_bridge = SacnBridge(ip=args.sacn_ip, start_universe=args.sacn_universe)
     govee_bridge = GoveeLanBridge(ip=args.govee_ip)
     lifx_bridge = LifxLanBridge(ip=args.lifx_ip)
-    ha_bridge = HomeAssistantBridge(url=args.ha_url, token=args.ha_token, entity_id=args.ha_entity)
+    ha_token = args.ha_token or os.environ.get("HA_TOKEN")
+    ha_bridge = HomeAssistantBridge(url=args.ha_url, token=ha_token, entity_id=args.ha_entity)
 
     telemetry = TelemetryPoller(interval_sec=1.5)
     state_store = BridgeStateStore()
@@ -1361,6 +1406,6 @@ if __name__ == "__main__":
     parser.add_argument("--govee-ip", default=None, help="Govee LAN API device IP (local UDP port 4003)")
     parser.add_argument("--lifx-ip", default=None, help="LIFX LAN bulb/strip IP (local UDP port 56700)")
     parser.add_argument("--ha-url", default=None, help="Home Assistant base URL (e.g. http://homeassistant.local:8123)")
-    parser.add_argument("--ha-token", default=None, help="Home Assistant Long-Lived Access Token")
+    parser.add_argument("--ha-token", default=None, help="Home Assistant Long-Lived Access Token (or set HA_TOKEN env var)")
     parser.add_argument("--ha-entity", default=None, help="Home Assistant light entity_id (e.g. light.living_room)")
     start_server(parser.parse_args())
