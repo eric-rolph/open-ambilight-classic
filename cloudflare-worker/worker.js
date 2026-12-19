@@ -35,6 +35,61 @@ function jsonResponse(payload, status = 200) {
   });
 }
 
+function normalizeCachePart(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+async function sha256Bytes(text) {
+  const data = new TextEncoder().encode(String(text));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return new Uint8Array(digest);
+}
+
+async function sha256Hex(text) {
+  const bytes = await sha256Bytes(text);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+async function constantTimeEqual(a, b) {
+  const [ha, hb] = await Promise.all([sha256Bytes(a), sha256Bytes(b)]);
+  let diff = 0;
+  for (let i = 0; i < ha.length; i++) {
+    diff |= ha[i] ^ hb[i];
+  }
+  return diff === 0;
+}
+
+async function authorizeAdmin(request, env) {
+  const expected = typeof env?.ADMIN_TOKEN === 'string' ? env.ADMIN_TOKEN : '';
+  if (!expected) {
+    return { ok: false, status: 403, error: 'Privileged options require ADMIN_TOKEN to be configured' };
+  }
+  const auth = request.headers.get('Authorization') || '';
+  const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
+  if (!match) {
+    return { ok: false, status: 401, error: 'Authorization Bearer token required for forceRefresh or customPrompt' };
+  }
+  if (!(await constantTimeEqual(match[1], expected))) {
+    return { ok: false, status: 403, error: 'Invalid Authorization token' };
+  }
+  return { ok: true };
+}
+
+async function readJsonObject(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return null;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  return body;
+}
+
 function buildPrompt(track, artist, mood, directive, compactness) {
   const cueCount = compactness === 'compact' ? 4 : compactness === 'rich' ? 6 : 5;
   const lines = [
@@ -113,16 +168,25 @@ export default {
 
     if (url.pathname === '/api/design' && request.method === 'POST') {
       try {
-        const body = await request.json();
+        const body = await readJsonObject(request);
+        if (!body) return jsonResponse({ error: 'Invalid JSON request body' }, 400);
         const userPrompt = String(body.prompt || '').trim().slice(0, 320);
         const layoutName = String(body.layoutName || 'classic_house').trim().slice(0, 48);
         const requestedModel = typeof body.model === 'string' && ALLOWED_MODELS.has(body.model)
           ? body.model
           : '@cf/meta/llama-3.1-8b-instruct-fast';
         const forceRefresh = Boolean(body.forceRefresh);
+        const customPrompt = typeof body.customPrompt === 'string' ? body.customPrompt.trim() : '';
+        if (forceRefresh || customPrompt) {
+          const auth = await authorizeAdmin(request, env);
+          if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+        }
         if (!userPrompt) return jsonResponse({ error: 'Missing design prompt' }, 400);
 
-        const cacheKey = `design:v1:${layoutName.toLowerCase()}::${userPrompt.toLowerCase().slice(0, 120)}`;
+        const designHash = await sha256Hex(
+          JSON.stringify([requestedModel, normalizeCachePart(layoutName), normalizeCachePart(userPrompt)])
+        );
+        const cacheKey = `design:v2:${requestedModel}::${designHash}`;
         if (env.CUE_CACHE && !forceRefresh) {
           const hit = await env.CUE_CACHE.get(cacheKey, { type: 'json' });
           if (hit) return jsonResponse({ cached: true, model: requestedModel, design: hit });
@@ -154,7 +218,8 @@ export default {
     }
 
     try {
-      const body = await request.json();
+      const body = await readJsonObject(request);
+      if (!body) return jsonResponse({ error: 'Invalid JSON request body' }, 400);
       const track = String(body.track || '').trim().slice(0, 80);
       const artist = String(body.artist || '').trim().slice(0, 80);
       const mood = String(body.mood || '').trim().slice(0, 60);
@@ -166,10 +231,24 @@ export default {
         : '@cf/meta/llama-3.1-8b-instruct-fast';
       const forceRefresh = Boolean(body.forceRefresh);
 
+      if (forceRefresh || customPrompt) {
+        const auth = await authorizeAdmin(request, env);
+        if (!auth.ok) return jsonResponse({ error: auth.error }, auth.status);
+      }
+
       if (!track) return jsonResponse({ error: 'Missing track title' }, 400);
 
-      const styleHash = (directive || mood || compactness).toLowerCase().slice(0, 40);
-      const cacheKey = `cue:v4:${track.toLowerCase()}::${artist.toLowerCase()}::${styleHash}`;
+      const styleHash = await sha256Hex(
+        JSON.stringify([
+          requestedModel,
+          normalizeCachePart(track),
+          normalizeCachePart(artist),
+          normalizeCachePart(mood),
+          normalizeCachePart(directive),
+          compactness,
+        ])
+      );
+      const cacheKey = `cue:v5:${requestedModel}::${styleHash}`;
 
       // 1. Check Shared Global KV Cache first (0 Neurons!)
       if (env.CUE_CACHE && !forceRefresh && !customPrompt) {
